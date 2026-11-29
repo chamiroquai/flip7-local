@@ -1,1 +1,71 @@
-# flip7-local
+# Flip 7 — table locale
+
+Le jeu de cartes **Flip 7** jouable à plusieurs, chacun sur son appareil (PC, iPhone, iPad), sur le Wi-Fi de la maison.
+Gratuit, sans compte, sans Internet pendant la partie.
+
+**Principe :** le PC Windows fait tourner un petit serveur. Les iPhone et iPad se connectent simplement avec Safari, en scannant un QR code affiché sur le PC.
+
+---
+
+## 1. Installation (une seule fois, sur le PC Windows)
+
+1. **Installer Node.js** (le moteur qui fait tourner le serveur, gratuit) :
+   va sur <https://nodejs.org/fr/download>, télécharge l'installeur Windows **LTS** (fichier `.msi`), lance-le et clique sur *Suivant* jusqu'à la fin. Les options par défaut conviennent.
+2. **Télécharger le jeu** : sur la page GitHub du projet, clique sur le bouton vert **Code**, puis **Download ZIP**.
+3. Dans le dossier *Téléchargements*, fais un clic droit sur `flip7-local-main.zip` → **Extraire tout…** → choisis par exemple `Documents`. Tu obtiens un dossier `flip7-local-main`.
+
+## 2. Lancer une partie
+
+1. Dans le dossier `flip7-local-main`, **double-clique sur `lancer.bat`**.
+   - Si Windows affiche « Windows a protégé votre ordinateur » : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
+   - La toute première fois, le pare-feu Windows demande l'autorisation pour Node.js : coche **Réseaux privés** puis clique sur **Autoriser**. C'est ce qui permet aux iPhone et iPad de se connecter.
+2. Une fenêtre noire s'ouvre (le serveur : **laisse-la ouverte** pendant la partie) et le navigateur du PC affiche le jeu, avec un **QR code**.
+3. Sur le PC : entre ton prénom et rejoins la table (ou n'utilise le PC que comme serveur, au choix).
+4. Sur chaque **iPhone / iPad**, connecté au **même Wi-Fi** que le PC : ouvre l'**Appareil photo**, vise le QR code, touche le lien qui apparaît. Ou tape l'adresse affichée sous le QR code dans Safari (par exemple `http://192.168.1.20:7777`).
+5. Chacun entre son prénom. Quand tout le monde est là, n'importe qui touche **Lancer la partie**.
+
+Pour arrêter : ferme la fenêtre noire. La partie en cours est sauvegardée et reprend au prochain lancement.
+
+**Astuce iPhone / iPad :** dans Safari, touche le bouton Partager → **Sur l'écran d'accueil**. Le jeu s'ouvre ensuite comme une application, en plein écran (le serveur du PC doit quand même être lancé).
+
+---
+
+## 3. Si ça ne marche pas
+
+| Problème | Solution |
+|---|---|
+| L'iPhone n'arrive pas à ouvrir la page | Vérifie qu'il est sur le **même Wi-Fi** que le PC (pas en 4G/5G, pas sur un réseau « invité »). |
+| Toujours rien | Le réseau du PC doit être en profil **Privé** : *Paramètres* → *Réseau et Internet* → *Wi-Fi* (ou *Ethernet*) → ton réseau → *Type de profil réseau* → **Privé**. |
+| J'ai refusé le pare-feu la première fois | Tape « Autoriser une application via le Pare-feu Windows » dans la recherche Windows → *Modifier les paramètres* → coche **Privé** sur la ligne *Node.js* (ou *Node.js JavaScript Runtime*). |
+| « Node.js n'est pas installé » | Refais l'étape 1 de l'installation, puis relance `lancer.bat`. |
+| « Le port 7777 est déjà utilisé » | Le jeu tourne déjà dans une autre fenêtre noire : utilise celle-là, ou ferme-la avant de relancer. |
+| L'adresse a changé depuis la dernière fois | C'est normal, la box attribue parfois une nouvelle adresse au PC : rescanne le QR code affiché sur le PC. |
+| Un iPhone s'est mis en veille | Il se reconnecte tout seul en rallumant l'écran. Sinon, recharge la page : il retrouve sa place. |
+| Un joueur a changé d'appareil ou a quitté | Sur le nouvel appareil, entre **le même prénom** (ou touche son nom dans « Reprendre la place de ») : il retrouve ses cartes et son score. Pendant qu'il est déconnecté, les autres peuvent jouer son tour à sa place pour ne pas bloquer la table. |
+| Le PC se met en veille | Le serveur s'arrête avec lui : désactive la mise en veille pendant la partie, ou bouge la souris de temps en temps. |
+
+**Mettre à jour le jeu :** retélécharge le ZIP depuis GitHub et remplace le dossier.
+
+---
+
+## 4. Règles appliquées
+
+Le jeu suit le livret de règles français : objectif 200 points, Stop ou Encore, saut en cas de doublon, Flip 7 (+15), bonus +2 à +10 et ×2, cartes Stop, Trois à la suite et Seconde Chance, pioche reformée à partir de la défausse quand elle est vide, manche supplémentaire en cas d'égalité en tête.
+
+Points où l'application a dû trancher (le livret n'est pas explicite) :
+
+- **Pas de distribution initiale** : comme dans le livret, chaque joueur choisit dès le premier tour entre Stop et Encore.
+- **Seconde Chance révélée pendant un « Trois à la suite »** : elle est gardée immédiatement et peut donc sauver le joueur pendant ces 3 cartes. Les cartes Stop et Trois à la suite révélées pendant l'effet sont, elles, appliquées après, comme l'indique le livret.
+- **2 joueurs** sont acceptés, même si la boîte recommande 3 joueurs ou plus.
+- Tout est visible par tous (comme autour d'une vraie table), sauf l'ordre de la pioche.
+
+---
+
+## Pour les curieux
+
+- `server.js` : le serveur (Node.js seul, aucune bibliothèque à installer).
+- `game.js` : toutes les règles du jeu.
+- `public/` : l'interface affichée sur les appareils.
+- `npm test` : vérifie des scénarios de règles précis et simule 3 000 parties automatiques.
+
+Flip 7 est un jeu d'Eric Olsen. Cette application est un projet personnel non officiel, pour jouer en famille avec un exemplaire du jeu ; les visuels sont originaux. QR codes générés avec [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (licence MIT).

@@ -1,0 +1,11 @@
+{
+  "name": "flip7-local",
+  "version": "1.0.0",
+  "description": "Flip 7 jouable en réseau local (PC, iPhone, iPad) - aucune dépendance",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/rules.js && node test/simulate.js"
+  },
+  "engines": { "node": ">=18" }
+}
