@@ -87,6 +87,21 @@
 </div>
 <div id="toast" hidden></div>
 
+<!-- Chat -->
+<button id="chatBtn" hidden aria-label="Ouvrir le chat">💬<span id="chatBadge" hidden></span></button>
+<div id="chatPeek" hidden></div>
+<div id="chat" class="modal" hidden>
+  <div class="sheet chat-sheet">
+    <div class="chat-head"><h2>Chat de la table</h2><button id="chatClose" class="ghost" aria-label="Fermer">✕</button></div>
+    <div id="chatList"></div>
+    <div id="emojis"></div>
+    <form id="chatForm">
+      <input id="chatInput" maxlength="120" autocomplete="off" placeholder="Un petit mot…" enterkeyhint="send">
+      <button class="primary" type="submit">Envoyer</button>
+    </form>
+  </div>
+</div>
+
 <script src="/vendor/qrcode.js"></script>
 <script src="/app.js"></script>
 </body>

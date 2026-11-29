@@ -59,7 +59,7 @@
     for (const k in screens) $(k).hidden = !screens[k];
     $('info').innerHTML = S.phase === 'lobby' ? 'Salon' : 'Manche ' + S.round + ' · objectif ' + S.winScore + '<br>pioche : ' + S.deckCount + ' cartes';
     if (!me) {
-      $('actionBar').hidden = true; hideModal();
+      $('actionBar').hidden = true; hideModal(); renderChat(null);
       const free = S.players.filter(p => !p.connected);
       $('resume').innerHTML = S.phase !== 'lobby' && free.length
         ? '<p class="muted">Une partie est en cours. Reprendre la place de :</p><div class="choices">' + free.map(p => '<button data-resume="' + esc(p.name) + '">' + esc(p.name) + '</button>').join('') + '</div>'
@@ -69,6 +69,7 @@
     if (S.phase === 'lobby') renderLobby();
     else renderTable(me);
     for (const p of S.players) for (const c of p.cards) seenCards.add(c.id);
+    renderChat(me);
   }
 
   function renderLobby() {
@@ -270,6 +271,66 @@
       '</div><button class="primary big" data-closeinfo>Fermer</button>';
     modalKey = 'info'; $('modal').hidden = false;
   };
+
+  // ---------- chat ----------
+  const EMOJIS = ['😀', '😂', '😅', '😎', '😏', '🤔', '😱', '😭', '😡', '🙈', '🤞', '🍀', '👏', '👍', '🔥', '💥', '🎉', '❤️'];
+  let chatSeen = Number(localStorage.getItem('flip7-chat-seen') || 0);
+  let chatLast = -1;
+  let peekTimer;
+  const onlyEmoji = t => /^(\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s)+$/u.test(t) && !/^[\d#*\s]+$/.test(t);
+  $('emojis').innerHTML = EMOJIS.map(e => '<button type="button" data-e="' + e + '">' + e + '</button>').join('');
+
+  function renderChat(me) {
+    const list = (S && S.chat) || [];
+    $('chatBtn').hidden = !me;
+    if (!me) { $('chat').hidden = true; $('chatPeek').hidden = true; return; }
+    const low = $('actionBar').hidden;
+    $('chatBtn').classList.toggle('low', low);
+    $('chatPeek').classList.toggle('low', low);
+    const lastId = list.length ? list[list.length - 1].id : 0;
+    if (lastId < chatSeen) chatSeen = 0; // le serveur a été réinitialisé
+    const open = !$('chat').hidden;
+    if (lastId !== chatLast) {
+      const firstRender = chatLast === -1;
+      chatLast = lastId;
+      $('chatList').innerHTML = list.length ? list.map(m =>
+        '<div class="msg' + (m.from === myId ? ' mine' : '') + (onlyEmoji(m.text) && [...m.text].length <= 6 ? ' big' : '') + '"><b>' + esc(m.name) + '</b><span class="t">' + esc(m.text) + '</span></div>').join('')
+        : '<p class="none">Aucun message pour l\'instant.<br>Lance la discussion !</p>';
+      $('chatList').scrollTop = $('chatList').scrollHeight;
+      const last = list[list.length - 1];
+      if (!open && !firstRender && last && last.from !== myId && last.id > chatSeen) {
+        $('chatPeek').innerHTML = '<b>' + esc(last.name) + '</b>' + esc(last.text);
+        $('chatPeek').hidden = false;
+        clearTimeout(peekTimer); peekTimer = setTimeout(() => { $('chatPeek').hidden = true; }, 4000);
+      }
+    }
+    if (open) markChatRead(lastId);
+    const unread = list.filter(m => m.id > chatSeen && m.from !== myId).length;
+    $('chatBadge').hidden = !unread;
+    $('chatBadge').textContent = unread > 9 ? '9+' : unread;
+  }
+  function markChatRead(id) { chatSeen = id; localStorage.setItem('flip7-chat-seen', id); }
+  function openChat() {
+    $('chat').hidden = false; $('chatPeek').hidden = true;
+    $('chatList').scrollTop = $('chatList').scrollHeight;
+    renderChat(true);
+  }
+  $('chatBtn').onclick = openChat;
+  $('chatPeek').onclick = openChat;
+  $('chatClose').onclick = () => { $('chat').hidden = true; $('chatInput').blur(); };
+  $('chat').onclick = e => { if (e.target.id === 'chat') $('chat').hidden = true; };
+  $('emojis').onclick = e => {
+    const em = e.target.dataset.e; if (!em) return;
+    const inp = $('chatInput');
+    if ([...(inp.value + em)].length > 120) return;
+    inp.value += em;
+  };
+  $('chatForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const text = $('chatInput').value.trim();
+    if (!text) return;
+    post('chat', { text }).then(() => { $('chatInput').value = ''; }).catch(() => {});
+  });
 
   connect();
 })();

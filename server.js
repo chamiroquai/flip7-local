@@ -15,10 +15,15 @@ const SAVE = path.join(__dirname, 'partie-en-cours.json');
 // ---------- état ----------
 let game = new Game();
 let tokens = {}; // jeton secret -> id joueur
+let chat = [];   // derniers messages du chat
+let chatSeq = 0;
+const lastChat = {}; // anti-envoi en rafale
 try {
   const saved = JSON.parse(fs.readFileSync(SAVE, 'utf8'));
   game = new Game(saved.game);
   tokens = saved.tokens || {};
+  chat = saved.chat || [];
+  chatSeq = chat.length ? chat[chat.length - 1].id : 0;
   if (game.phase === 'gameOver') game.resetToLobby();
   console.log('Partie précédente restaurée.');
 } catch (_) { /* pas de sauvegarde */ }
@@ -27,7 +32,7 @@ let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    fs.writeFile(SAVE, JSON.stringify({ game, tokens }), () => {});
+    fs.writeFile(SAVE, JSON.stringify({ game, tokens, chat }), () => {});
   }, 300);
 }
 
@@ -43,6 +48,7 @@ function snapshot() {
   const on = connectedIds();
   for (const p of st.players) p.connected = on.has(p.id);
   st.host = game.players[0] ? game.players[0].id : null;
+  st.chat = chat;
   return st;
 }
 function broadcast() {
@@ -145,6 +151,19 @@ async function api(req, res, url) {
       case '/api/next': {
         if (!me) throw new Error('Joueur inconnu.');
         if (game.phase === 'gameOver') game.start(); else game.nextRound();
+        broadcast();
+        return sendJSON(res, 200, { ok: true });
+      }
+      case '/api/chat': {
+        if (!me) throw new Error('Rejoins d\'abord la table.');
+        const text = String(body.text || '').replace(/\s+/g, ' ').trim();
+        if (!text) throw new Error('Message vide.');
+        if ([...text].length > 120) throw new Error('Message trop long (120 caractères maximum).');
+        const now = Date.now();
+        if (lastChat[me] && now - lastChat[me] < 700) throw new Error('Doucement !');
+        lastChat[me] = now;
+        chat.push({ id: ++chatSeq, from: me, name: game.name(me), text, at: now });
+        if (chat.length > 60) chat = chat.slice(-60);
         broadcast();
         return sendJSON(res, 200, { ok: true });
       }

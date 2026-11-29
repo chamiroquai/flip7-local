@@ -122,3 +122,27 @@ table.sum td.n { text-align: right; font-variant-numeric: tabular-nums; }
 @media (min-width: 760px) {
   #players { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 }
+
+/* Chat */
+#chatBtn { position: fixed; right: 14px; bottom: calc(110px + env(safe-area-inset-bottom)); z-index: 22; width: 58px; height: 58px; border-radius: 50%; font-size: 28px; padding: 0; background: var(--panel); border: 2px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+#chatBtn.low { bottom: calc(16px + env(safe-area-inset-bottom)); }
+#chatBadge { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--bad); color: #fff; font-size: 13px; font-weight: 800; line-height: 22px; padding: 0 5px; }
+#chatPeek { position: fixed; right: 82px; bottom: calc(118px + env(safe-area-inset-bottom)); z-index: 22; max-width: min(70vw, 320px); background: #fff; color: #1b1436; padding: 8px 12px; border-radius: 14px 14px 2px 14px; font-size: 15px; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+#chatPeek.low { bottom: calc(24px + env(safe-area-inset-bottom)); }
+#chatPeek b { display: block; font-size: 12px; color: #6a5fb0; }
+#chat { z-index: 25; align-items: flex-end; }
+.chat-sheet { display: flex; flex-direction: column; height: min(78vh, 620px); }
+.chat-head { display: flex; align-items: center; }
+.chat-head h2 { flex: 1; margin: 0; }
+#chatList { flex: 1; overflow: auto; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.msg { max-width: 82%; padding: 6px 10px; border-radius: 14px; background: var(--bg2); align-self: flex-start; word-wrap: break-word; }
+.msg b { display: block; font-size: 12px; color: var(--accent); }
+.msg.mine { align-self: flex-end; background: #4a3f9e; }
+.msg.mine b { display: none; }
+.msg .t { font-size: 17px; }
+.msg.big .t { font-size: 34px; line-height: 1.15; }
+#chatList .none { color: var(--muted); text-align: center; margin: auto; }
+#emojis { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 8px; }
+#emojis button { font-size: 24px; padding: 4px 6px; background: transparent; border: none; }
+#chatForm { display: flex; gap: 8px; }
+#chatForm input { margin: 0; font-size: 17px; text-align: left; flex: 1; }

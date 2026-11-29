@@ -26,6 +26,8 @@ Gratuit, sans compte, sans Internet pendant la partie.
 
 Pour arrêter : ferme la fenêtre noire. La partie en cours est sauvegardée et reprend au prochain lancement.
 
+**Chat :** le bouton 💬 en bas à droite ouvre le chat de la table (messages courts de 120 caractères maximum, avec des smileys). Une pastille rouge indique les messages non lus.
+
 **Astuce iPhone / iPad :** dans Safari, touche le bouton Partager → **Sur l'écran d'accueil**. Le jeu s'ouvre ensuite comme une application, en plein écran (le serveur du PC doit quand même être lancé).
 
 ---
