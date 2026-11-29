@@ -146,3 +146,11 @@ table.sum td.n { text-align: right; font-variant-numeric: tabular-nums; }
 #emojis button { font-size: 24px; padding: 4px 6px; background: transparent; border: none; }
 #chatForm { display: flex; gap: 8px; }
 #chatForm input { margin: 0; font-size: 17px; text-align: left; flex: 1; }
+
+/* Mode sans PC */
+body:not(.p2p) #mQuit { display: none; }
+#home form { margin-top: 18px; }
+#home #codeInput { text-transform: uppercase; letter-spacing: 6px; font-weight: 800; }
+#homeResume { margin-top: 14px; }
+.addr .code { font-size: 44px; font-weight: 900; letter-spacing: 10px; color: var(--accent); margin-bottom: 10px; }
+#home #codeInput::placeholder { letter-spacing: normal; text-transform: none; font-weight: 400; }

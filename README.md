@@ -1,9 +1,26 @@
 # Flip 7 — table locale
 
-Le jeu de cartes **Flip 7** jouable à plusieurs, chacun sur son appareil (PC, iPhone, iPad), sur le Wi-Fi de la maison.
-Gratuit, sans compte, sans Internet pendant la partie.
+Le jeu de cartes **Flip 7** jouable à plusieurs, chacun sur son appareil (PC, iPhone, iPad). Gratuit et sans compte.
 
-**Principe :** le PC Windows fait tourner un petit serveur. Les iPhone et iPad se connectent simplement avec Safari, en scannant un QR code affiché sur le PC.
+Deux façons de jouer :
+
+- **Avec le PC** (sections 1 à 3) : le PC Windows fait tourner un petit serveur, les iPhone et iPad le rejoignent sur le Wi-Fi de la maison. Pas besoin d'Internet pendant la partie.
+- **Sans PC** (section 0) : uniquement des iPhone et des iPad. Un appareil crée la partie, les autres la rejoignent avec un code. Il faut une connexion Internet.
+
+---
+
+## 0. Jouer sans PC (iPhone et iPad seuls)
+
+1. Sur l'appareil qui organise, ouvre **https://chamiroquai.github.io/flip7-local/** dans Safari et touche **Créer une partie**. Un code de 5 lettres et un QR code s'affichent.
+2. Sur chaque autre appareil : scanne le QR code avec l'**Appareil photo**, ou ouvre la même adresse et entre le code dans **Rejoindre une partie**.
+3. Chacun entre son prénom, puis quelqu'un touche **Lancer la partie**. Le chat fonctionne comme avec le PC.
+
+À savoir :
+
+- L'appareil qui a créé la partie (l'« hôte ») fait office de serveur : il doit **garder le jeu ouvert à l'écran**. S'il se verrouille ou change d'application, la partie se met en pause pour tout le monde, puis reprend quand il rouvre le jeu (la partie est sauvegardée sur cet appareil). Le jeu demande à l'écran de rester allumé quand c'est possible ; sinon, règle *Réglages → Luminosité et affichage → Verrouillage automatique* sur *Jamais* le temps de la partie.
+- Il faut Internet (Wi-Fi ou 4G/5G) pour que les appareils se trouvent. Ensuite ils échangent en direct ; le même Wi-Fi est le plus fiable.
+- La mise en relation passe par le service gratuit de PeerJS (0.peerjs.com). S'il est indisponible, utilise le mode PC.
+- Pour ajouter le jeu sur l'écran d'accueil : Safari → bouton Partager → **Sur l'écran d'accueil**. En rouvrant le jeu, le bouton « Reprendre ma partie » permet à l'hôte de retrouver la partie en cours.
 
 ---
 
@@ -65,9 +82,10 @@ Points où l'application a dû trancher (le livret n'est pas explicite) :
 
 ## Pour les curieux
 
-- `server.js` : le serveur (Node.js seul, aucune bibliothèque à installer).
-- `game.js` : toutes les règles du jeu.
-- `public/` : l'interface affichée sur les appareils.
+- `server.js` : le serveur du mode PC (Node.js seul, aucune bibliothèque à installer).
+- `public/game.js` : toutes les règles du jeu ; `public/table.js` : joueurs, chat, reconnexions. Ces deux fichiers servent aux deux modes.
+- `public/net.js` : la communication (serveur PC, ou direct entre appareils via WebRTC pour le mode sans PC).
+- `public/` : l'interface, publiée aussi sur GitHub Pages pour le mode sans PC.
 - `npm test` : vérifie des scénarios de règles précis et simule 3 000 parties automatiques.
 
-Flip 7 est un jeu d'Eric Olsen. Cette application est un projet personnel non officiel, pour jouer en famille avec un exemplaire du jeu ; les visuels sont originaux. QR codes générés avec [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (licence MIT).
+Flip 7 est un jeu d'Eric Olsen. Cette application est un projet personnel non officiel, pour jouer en famille avec un exemplaire du jeu ; les visuels sont originaux. QR codes générés avec [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) et connexion directe avec [PeerJS](https://github.com/peers/peerjs) (licences MIT).

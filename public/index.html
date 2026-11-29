@@ -8,10 +8,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Flip 7">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon-180.png">
-<link rel="stylesheet" href="/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
 <title>Flip 7 — table locale</title>
 </head>
 <body>
@@ -23,6 +23,21 @@
   </header>
 
   <div id="offline" hidden>Connexion au serveur perdue… reconnexion en cours.</div>
+
+  <!-- Écran : accueil du mode sans PC -->
+  <section id="home" class="screen" hidden>
+    <div class="panel center">
+      <h1>Stop ou encore ?</h1>
+      <p class="muted">Jouer sans PC : un appareil crée la partie, les autres la rejoignent avec son code.</p>
+      <button id="createBtn" class="primary big">Créer une partie</button>
+      <form id="joinCodeForm">
+        <input id="codeInput" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="Code (ex. KZMPR)">
+        <button class="big" type="submit">Rejoindre une partie</button>
+      </form>
+      <div id="homeResume"></div>
+      <p class="muted small">Il faut une connexion Internet pour se trouver. Ensuite, les appareils échangent en direct. L'appareil qui crée la partie doit garder le jeu ouvert à l'écran.</p>
+    </div>
+  </section>
 
   <!-- Écran : rejoindre -->
   <section id="join" class="screen" hidden>
@@ -50,7 +65,7 @@
     </div>
     <div class="panel" id="invite">
       <h2>Inviter les autres appareils</h2>
-      <p class="muted">Sur l'iPhone ou l'iPad, connecté à la même box Wi-Fi : scanne le code avec l'appareil photo, ou tape l'adresse dans Safari.</p>
+      <p class="muted" id="inviteHelp">Sur l'iPhone ou l'iPad, connecté à la même box Wi-Fi : scanne le code avec l'appareil photo, ou tape l'adresse dans Safari.</p>
       <div id="addresses"></div>
     </div>
   </section>
@@ -79,9 +94,10 @@
   <div class="sheet">
     <h2>Menu</h2>
     <button id="mRules" class="wide">Rappel des règles</button>
-    <button id="mInvite" class="wide">Afficher l'adresse pour inviter</button>
+    <button id="mInvite" class="wide">Inviter d'autres joueurs</button>
     <button id="mLobby" class="wide">Abandonner la partie et revenir au salon</button>
     <button id="mSwitch" class="wide">Changer de joueur sur cet appareil</button>
+    <button id="mQuit" class="wide">Quitter cette partie (mode sans PC)</button>
     <button id="mClose" class="wide primary">Fermer</button>
   </div>
 </div>
@@ -102,7 +118,10 @@
   </div>
 </div>
 
-<script src="/vendor/qrcode.js"></script>
-<script src="/app.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="game.js"></script>
+<script src="table.js"></script>
+<script src="net.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

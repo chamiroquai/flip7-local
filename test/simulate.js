@@ -1,7 +1,7 @@
 'use strict';
 // Simule des milliers de parties avec des joueurs automatiques pour vérifier le moteur.
 const assert = require('assert');
-const { Game } = require('../game');
+const { Game } = require('../public/game');
 let games = 0, rounds = 0, flip7 = 0;
 for (let g = 0; g < 3000; g++) {
   const game = new Game();

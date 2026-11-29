@@ -1,6 +1,7 @@
-'use strict';
 // Moteur de règles de Flip 7 (aucune dépendance).
-// Toute la logique de jeu est ici ; le serveur ne fait que transmettre les actions.
+// Utilisé à la fois par le serveur PC (Node.js) et, en mode sans PC, par le navigateur de l'appareil hôte.
+(function () {
+'use strict';
 
 const WIN_SCORE = 200;
 const FLIP7_BONUS = 15;
@@ -360,4 +361,7 @@ class Game {
   }
 }
 
-module.exports = { Game, buildDeck, shuffle, cardLabel, WIN_SCORE };
+const api = { Game, buildDeck, shuffle, cardLabel, WIN_SCORE };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else window.Flip7Game = api;
+})();

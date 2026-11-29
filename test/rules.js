@@ -1,7 +1,7 @@
 'use strict';
 // Scénarios précis des règles, avec une pioche préparée à l'avance.
 const assert = require('assert');
-const { Game } = require('../game');
+const { Game } = require('../public/game');
 const N = v => ({ kind: 'number', value: v }), P = v => ({ kind: 'plus', value: v });
 const X2 = { kind: 'x2', value: 2 }, STOP = { kind: 'stop', value: 0 }, THREE = { kind: 'three', value: 0 }, SC = { kind: 'second', value: 0 };
 let uid = 1000;

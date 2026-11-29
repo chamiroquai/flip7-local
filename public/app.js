@@ -3,31 +3,122 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  let token = localStorage.getItem('flip7-token') || '';
-  let myId = localStorage.getItem('flip7-id') || '';
+  let NET = null;
+  let chatSeen = 0;          // couche réseau (mode PC, hôte ou invité)
+  let KEY = 'flip7-';      // préfixe des données mémorisées sur l'appareil
+  let token = '', myId = '';
   let S = null;            // dernier état reçu
-  let es = null;           // EventSource
   let seenCards = new Set();
   let lastFlash = null;
   let info = null;
+  const params = new URLSearchParams(location.search);
+  const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
   // ---------- réseau ----------
   async function post(path, data) {
-    const r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ token }, data || {})) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) { toast(j.error || 'Erreur'); throw new Error(j.error); }
-    return j;
+    try { return await NET.request(path, Object.assign({ token }, data || {})); }
+    catch (e) { toast(e.message || 'Erreur'); throw e; }
   }
-  function connect() {
-    if (es) es.close();
-    es = new EventSource('/api/events?token=' + encodeURIComponent(token));
-    es.onmessage = e => { $('offline').hidden = true; S = JSON.parse(e.data); render(); };
-    es.onerror = () => { $('offline').hidden = false; };
-  }
+  function connect() { NET.subscribe(token); }
   document.addEventListener('visibilitychange', () => {
-    // iOS coupe la connexion quand l'écran se verrouille : on la relance au retour
-    if (!document.hidden && (!es || es.readyState === 2)) connect();
+    // iOS coupe les connexions quand l'écran se verrouille : on les relance au retour
+    if (!document.hidden && NET) { NET.wake(); keepAwake(); }
   });
+
+  // Empêche l'écran de se mettre en veille pendant la partie (si l'appareil le permet)
+  let wakeLock = null;
+  async function keepAwake() {
+    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (_) {}
+  }
+  document.addEventListener('click', keepAwake);
+
+  function useNet(net, keyPrefix) {
+    NET = net; KEY = keyPrefix;
+    token = localStorage.getItem(KEY + 'token') || '';
+    myId = localStorage.getItem(KEY + 'id') || '';
+    chatSeen = Number(localStorage.getItem(KEY + 'chat-seen') || 0);
+    NET.onState = st => { S = st; render(); };
+    NET.onStatus = s => {
+      const off = $('offline');
+      if (s === 'online') { off.hidden = true; return; }
+      off.hidden = false;
+      off.textContent = s === 'notfound' ? 'Partie ' + NET.room + ' introuvable pour l\'instant. Vérifie le code ; l\'appareil qui a créé la partie doit garder le jeu ouvert à l\'écran. Nouvel essai en cours…'
+        : s === 'offline' ? (NET.mode === 'server' ? 'Connexion au serveur perdue… reconnexion en cours.' : NET.mode === 'guest' ? 'Connexion à l\'hôte perdue… reconnexion en cours. L\'appareil qui a créé la partie doit garder le jeu ouvert à l\'écran.' : 'Connexion à Internet perdue… nouvel essai en cours.')
+          : s;
+    };
+    $('home').hidden = true;
+    $('menuBtn').hidden = false;
+    if (NET.mode !== 'server') $('inviteHelp').textContent = 'Chaque joueur ouvre le jeu sur son appareil, puis scanne ce QR code avec l\'appareil photo ou entre le code dans « Rejoindre une partie ».';
+    document.body.classList.toggle('p2p', NET.mode !== 'server');
+    if (NET.room) $('offline').hidden = false, $('offline').textContent = 'Connexion à la partie ' + NET.room + '…';
+    connect();
+  }
+
+  // Choix du mode au démarrage
+  async function boot() {
+    const room = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '');
+    if (!room && location.protocol === 'http:' && !location.hostname.endsWith('github.io')) {
+      try {
+        const ctl = new AbortController(); setTimeout(() => ctl.abort(), 2500);
+        const r = await fetch('api/info', { signal: ctl.signal });
+        if (r.ok) { info = await r.json(); useNet(Flip7Net.serverNet(), 'flip7-'); return; }
+      } catch (_) {}
+    }
+    if (room) return startP2P(room, localStorage.getItem('flip7-hosting') === room);
+    showHome();
+  }
+
+  function loadPeerJS() {
+    return new Promise((resolve, reject) => {
+      if (window.Peer) return resolve();
+      const s = document.createElement('script');
+      s.src = 'vendor/peerjs.min.js'; s.onload = resolve; s.onerror = () => reject(new Error('Chargement impossible'));
+      document.head.appendChild(s);
+    });
+  }
+  async function startP2P(room, asHost) {
+    await loadPeerJS();
+    const url = new URL(location.href); url.searchParams.set('room', room);
+    history.replaceState(null, '', url);
+    localStorage.setItem('flip7-last-room', room);
+    useNet(asHost ? Flip7Net.hostNet(room) : Flip7Net.guestNet(room), 'flip7-p2p-' + room + '-');
+  }
+  function inviteURL(room) {
+    const u = new URL(location.href); u.search = ''; u.hash = '';
+    u.searchParams.set('room', room);
+    if (params.get('peer')) u.searchParams.set('peer', params.get('peer'));
+    return u.toString();
+  }
+
+  function showHome() {
+    for (const k of ['join', 'lobby', 'table']) $(k).hidden = true;
+    $('home').hidden = false;
+    $('menuBtn').hidden = true;
+    $('info').textContent = 'Sans PC';
+    const hosting = localStorage.getItem('flip7-hosting');
+    const last = localStorage.getItem('flip7-last-room');
+    let resume = '';
+    if (hosting) resume += '<button class="wide" data-resume-host="' + esc(hosting) + '">Reprendre ma partie ' + esc(hosting) + ' (j\'en suis l\'hôte)</button>';
+    if (last && last !== hosting) resume += '<button class="wide" data-resume-guest="' + esc(last) + '">Revenir dans la partie ' + esc(last) + '</button>';
+    $('homeResume').innerHTML = resume;
+  }
+  $('createBtn').onclick = () => {
+    let room = '';
+    for (let i = 0; i < 5; i++) room += ROOM_CHARS[Math.floor(Math.random() * ROOM_CHARS.length)];
+    localStorage.setItem('flip7-hosting', room);
+    startP2P(room, true).catch(e => toast(e.message));
+  };
+  $('joinCodeForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const room = $('codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+    if (room.length < 4) { toast('Le code fait 5 lettres.'); return; }
+    startP2P(room, localStorage.getItem('flip7-hosting') === room).catch(err => toast(err.message));
+  });
+  $('homeResume').onclick = e => {
+    const d = e.target.dataset;
+    if (d.resumeHost) startP2P(d.resumeHost, true).catch(err => toast(err.message));
+    if (d.resumeGuest) startP2P(d.resumeGuest, false).catch(err => toast(err.message));
+  };
 
   // ---------- rendu des cartes ----------
   function cardHTML(c, extra) {
@@ -57,7 +148,7 @@
     if (!me) { myId = ''; }
     const screens = { join: !me, lobby: me && S.phase === 'lobby', table: me && S.phase !== 'lobby' };
     for (const k in screens) $(k).hidden = !screens[k];
-    $('info').innerHTML = S.phase === 'lobby' ? 'Salon' : 'Manche ' + S.round + ' · objectif ' + S.winScore + '<br>pioche : ' + S.deckCount + ' cartes';
+    $('info').innerHTML = S.phase === 'lobby' ? (NET.room ? 'Partie ' + esc(NET.room) : 'Salon') : 'Manche ' + S.round + ' · objectif ' + S.winScore + '<br>pioche : ' + S.deckCount + ' cartes';
     if (!me) {
       $('actionBar').hidden = true; hideModal(); renderChat(null);
       const free = S.players.filter(p => !p.connected);
@@ -83,14 +174,20 @@
     renderInvite($('addresses'));
   }
 
+  function qrImg(text) {
+    try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return '<div class="qr"><img alt="QR code" src="' + q.createDataURL(6, 0) + '"></div>'; } catch (_) { return ''; }
+  }
   function renderInvite(el) {
-    if (!info) { fetch('/api/info').then(r => r.json()).then(j => { info = j; renderInvite(el); }); return; }
+    if (NET.mode !== 'server') {
+      el.innerHTML = '<div class="addr"><div class="code">' + esc(NET.room) + '</div>' + qrImg(inviteURL(NET.room)) +
+        '<p class="muted small">Scanne ce code avec l\'appareil photo, ou ouvre le jeu et touche « Rejoindre » avec le code ' + esc(NET.room) + '.</p></div>';
+      return;
+    }
+    if (!info) { fetch('api/info').then(r => r.json()).then(j => { info = j; renderInvite(el); }); return; }
     if (!info.addresses.length) { el.innerHTML = '<p class="error">Aucune adresse réseau trouvée : le PC est-il connecté au Wi-Fi ou à la box ?</p>'; return; }
     el.innerHTML = info.addresses.map(ip => {
       const url = 'http://' + ip + ':' + info.port;
-      let img = '';
-      try { const q = qrcode(0, 'M'); q.addData(url); q.make(); img = q.createDataURL(6, 0); } catch (_) {}
-      return '<div class="addr">' + (img ? '<div class="qr"><img alt="QR code" src="' + img + '"></div>' : '') + '<code>' + url + '</code></div>';
+      return '<div class="addr">' + qrImg(url) + '<code>' + url + '</code></div>';
     }).join('');
   }
 
@@ -219,7 +316,7 @@
       try {
         const j = await post('join', { name: $('nameInput').value });
         token = j.token; myId = j.playerId;
-        localStorage.setItem('flip7-token', token); localStorage.setItem('flip7-id', myId);
+        localStorage.setItem(KEY + 'token', token); localStorage.setItem(KEY + 'id', myId);
         connect();
       } catch (err) { $('joinError').textContent = err.message; }
     });
@@ -239,7 +336,7 @@
 
   function forget() {
     token = ''; myId = '';
-    localStorage.removeItem('flip7-token'); localStorage.removeItem('flip7-id');
+    localStorage.removeItem(KEY + 'token'); localStorage.removeItem(KEY + 'id');
     connect();
   }
 
@@ -247,6 +344,14 @@
   $('menuBtn').onclick = () => { $('menu').hidden = false; };
   $('mClose').onclick = () => { $('menu').hidden = true; };
   $('menu').onclick = e => { if (e.target.id === 'menu') $('menu').hidden = true; };
+  $('mQuit').onclick = () => {
+    $('menu').hidden = true;
+    const host = NET.mode === 'host';
+    if (!confirm(host ? 'Fermer cette partie ? Elle s\'arrêtera pour tous les joueurs.' : 'Quitter cette partie ? Tu pourras la rejoindre à nouveau avec son code.')) return;
+    if (host) localStorage.removeItem('flip7-hosting');
+    NET.close();
+    location.href = location.pathname + (params.get('peer') ? '?peer=' + encodeURIComponent(params.get('peer')) : '');
+  };
   $('mSwitch').onclick = () => { $('menu').hidden = true; forget(); };
   $('mLobby').onclick = () => {
     $('menu').hidden = true;
@@ -274,7 +379,7 @@
 
   // ---------- chat ----------
   const EMOJIS = ['😀', '😂', '😅', '😎', '😏', '🤔', '😱', '😭', '😡', '🙈', '🤞', '🍀', '👏', '👍', '🔥', '💥', '🎉', '❤️'];
-  let chatSeen = Number(localStorage.getItem('flip7-chat-seen') || 0);
+
   let chatLast = -1;
   let peekTimer;
   const onlyEmoji = t => /^(\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s)+$/u.test(t) && !/^[\d#*\s]+$/.test(t);
@@ -309,7 +414,7 @@
     $('chatBadge').hidden = !unread;
     $('chatBadge').textContent = unread > 9 ? '9+' : unread;
   }
-  function markChatRead(id) { chatSeen = id; localStorage.setItem('flip7-chat-seen', id); }
+  function markChatRead(id) { chatSeen = id; localStorage.setItem(KEY + 'chat-seen', id); }
   function openChat() {
     $('chat').hidden = false; $('chatPeek').hidden = true;
     $('chatList').scrollTop = $('chatList').scrollHeight;
@@ -332,5 +437,5 @@
     post('chat', { text }).then(() => { $('chatInput').value = ''; }).catch(() => {});
   });
 
-  connect();
+  boot();
 })();
